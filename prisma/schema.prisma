@@ -1,0 +1,79 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String    @id @default(uuid())
+  email           String?   @unique
+  redditAccountId String    @unique
+  oauthTokens     Json
+  createdAt       DateTime  @default(now())
+  projects        Project[]
+}
+
+model Project {
+  id          String      @id @default(uuid())
+  userId      String
+  name        String
+  description String
+  keywords    String
+  repoUrl     String?
+  siteUrl     String?
+  createdAt   DateTime    @default(now())
+  user        User        @relation(fields: [userId], references: [id])
+  communities Community[]
+  posts       Post[]
+  painpoints  Painpoint[]
+}
+
+model Community {
+  id              String   @id @default(uuid())
+  projectId       String
+  subredditName   String
+  relevanceScore  Float
+  rules           Json
+  createdAt       DateTime @default(now())
+  project         Project  @relation(fields: [projectId], references: [id])
+}
+
+model Post {
+  id            String    @id @default(uuid())
+  projectId     String
+  subredditName String
+  postId        String    @unique
+  title         String
+  body          String
+  createdAt     DateTime  @default(now())
+  project       Project   @relation(fields: [projectId], references: [id])
+  comments      Comment[]
+}
+
+model Comment {
+  id                 String   @id @default(uuid())
+  postId             String
+  commentId          String   @unique
+  body               String
+  sentiment          String?
+  extractedPainpoints String
+  createdAt          DateTime @default(now())
+  post               Post     @relation(fields: [postId], references: [id])
+}
+
+model Painpoint {
+  id              String   @id @default(uuid())
+  projectId       String
+  text            String
+  frequency       Int
+  sourceCommentIds String
+  clusterLabel    String?
+  createdAt       DateTime @default(now())
+  project         Project  @relation(fields: [projectId], references: [id])
+}
